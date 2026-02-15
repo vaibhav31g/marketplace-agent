@@ -24,13 +24,15 @@ export default function Chat() {
           {message.parts.map((part, i) => {
             switch (part.type) {
               case 'text':
-                return <span key={`${message.id}-${i}`}>{part.text}</span>;
+                return <span key={`${message.id}-${i}`}>{part.text} 
+                </span>;
               default:
                 return null;
             }
           })}
         </div>
       ))}
+      <br />
       {isLoading && <div className="text-gray-500 text-sm">Thinking...</div>}
 
       <form
@@ -50,6 +52,7 @@ export default function Chat() {
           disabled={isLoading}
         />
       </form>
+      <br />
     </div>
   );
 }
