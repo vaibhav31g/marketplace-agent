@@ -1,56 +1,72 @@
 import { chromium } from 'playwright';
+import { google } from '@ai-sdk/google'; // <--- CHANGED THIS
+import { generateObject } from 'ai';
+import { z } from 'zod';
+import dotenv from 'dotenv';
+
+// Load keys
+dotenv.config({ path: '.env.local' });
 
 (async () => {
-  console.log("Connecting to Chrome at 127.0.0.1:9222...");
+  console.log("Connecting to Chrome...");
 
   try {
-    // 1. Connect to your "Logged In" Chrome
+    // 1. Connect to the browser (Make sure your bot chrome is running!)
     const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
     const defaultContext = browser.contexts()[0];
     const pages = defaultContext.pages();
     const page = pages.length > 0 ? pages[0] : await defaultContext.newPage();
 
-    console.log("Connected! Navigating to Facebook Marketplace...");
-    
-    // 2. Go to the URL (Search for MacBook)
-    // Note: We wait for 'networkidle' which means "wait until the spinning stops"
+    console.log("Connected! Navigating...");
     await page.goto('https://www.facebook.com/marketplace/van/search/?query=macbook', {
-      waitUntil: 'networkidle' 
+      waitUntil: 'networkidle'
     });
 
-    console.log("Page loaded. Scrolling down to trigger lazy loading...");
-    
-    // 3. Scroll down a bit (Facebook loads items as you scroll)
+    console.log("Scrolling to load items...");
     await page.evaluate(() => window.scrollBy(0, 1000));
-    await page.waitForTimeout(3000); // Wait for items to appear
+    await page.waitForTimeout(3000); 
 
-    console.log("Extracting listing HTML...");
-
-    // 4. THE MAGIC: Extract the raw HTML of the first 5 items
-    // We look for the main grid roles that Facebook uses
-    const listings = await page.evaluate(() => {
-      // This is a generic selector for Marketplace items. 
-      // It might change, but usually items are in 'div[role="article"]' or similar link tags.
+    // 2. Extract RAW HTML
+    const listingsHTML = await page.evaluate(() => {
       const items = Array.from(document.querySelectorAll('div[style*="max-width"] a[href*="/marketplace/item/"]'));
-      
-      return items.slice(0, 5).map(item => {
-        // We grab the PARENT container to get price + image + title
-        // .parentElement is risky but works for V1
+      return items.slice(0, 3).map(item => {
         const container = item.parentElement?.parentElement || item; 
-        return container.outerHTML; // We want the raw HTML code
+        return container.outerHTML;
       });
     });
 
-    console.log(`Found ${listings.length} listings!`);
-    console.log("--- SAMPLE LISTING HTML ---");
-    console.log(listings[0]?.substring(0, 500) + "..."); // Show first 500 chars
-    console.log("---------------------------");
+    console.log(`Found ${listingsHTML.length} listings. Sending to Gemini...`);
 
-    console.log("Disconnecting...");
+    // 3. The "Brain": Convert HTML -> Clean JSON
+    for (const html of listingsHTML) {
+      const { object } = await generateObject({
+        // <--- CHANGED MODEL HERE
+        model: google('gemini-2.5-flash'), 
+        schema: z.object({
+          title: z.string(),
+          price: z.number().describe('Just the number, no $ sign'),
+          condition: z.string().optional(),
+          location: z.string().optional(),
+          isScamLikely: z.boolean().describe('True if description mentions "shipping only" or "kindly"'),
+          scamReason: z.string().optional(),
+        }),
+        prompt: `Analyze this Facebook Marketplace HTML and extract the details. If the price is "Free" or "123", mark it as suspicious. \n\n HTML: ${html}`,
+      });
+
+      console.log("------------------------------------------------");
+      console.log(`💻 ITEM: ${object.title}`);
+      console.log(`💰 PRICE: $${object.price}`);
+      console.log(`📍 LOCATION: ${object.location || 'Unknown'}`);
+      console.log(`⚠️ SCAM RISK: ${object.isScamLikely ? 'YES 🚨' : 'No'}`);
+      if(object.isScamLikely) console.log(`   Reason: ${object.scamReason}`);
+    }
+
+    console.log("------------------------------------------------");
+    console.log("Done! Disconnecting...");
     await browser.close(); 
 
   } catch (error) {
-    console.error("❌ ERROR:", error.message);
+    console.error("❌ ERROR:", error);
   }
 })();
 
