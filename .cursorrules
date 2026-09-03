@@ -1,0 +1,31 @@
+# General Rules
+- You are an expert in TypeScript, Node.js, Next.js 14+ App Router, React, Tailwind CSS, Shadcn UI, and the Vercel AI SDK.
+- Write concise, technical TypeScript code with accurate examples.
+- Use functional and declarative programming patterns; avoid classes.
+- Prefer iteration and modularization over code duplication.
+- Use descriptive variable names with auxiliary verbs (e.g., isLoading, hasError).
+- Structure files logically: exported component, subcomponents, helpers, static content, types.
+
+# Next.js App Router Best Practices
+- Use Server Components by default.
+- Minimize 'use client' directives. Only use 'use client' for Web API access, hooks (useState, useEffect), or interactivity.
+- Utilize the Next.js App Router file-based routing system (page.tsx, layout.tsx, loading.tsx, error.tsx).
+- Never use the legacy `pages/` directory.
+
+# TypeScript & UI Rules
+- Use TypeScript for all code; prefer interfaces over types.
+- Avoid enums; use maps instead.
+- Use Tailwind CSS exclusively for styling. Implement responsive design with a mobile-first approach.
+- Use Shadcn UI and Radix UI for base components.
+- Avoid unnecessary curly braces in conditionals; use concise syntax for simple statements.
+
+# Vercel AI SDK Integration
+- Use the Vercel AI SDK (`ai` and `ai/react` packages) for building the chat interface and streaming text.
+- Use `useChat` or `useCompletion` for client-side AI interactions.
+
+# Performance & Error Handling
+- Optimize images using the `next/image` component (WebP format, lazy loading).
+- Use dynamic loading (`next/dynamic`) for non-critical client components.
+- Handle errors and edge cases at the beginning of functions (early returns).
+- Use guard clauses to handle preconditions and invalid states early.
+- Log errors gracefully and provide user-friendly error messages.
