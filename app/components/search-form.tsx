@@ -9,53 +9,54 @@ interface SearchFormProps {
   onSubmit: () => void;
 }
 
-export function SearchForm({
-  query,
-  location,
-  isLoading,
-  onQueryChange,
-  onLocationChange,
-  onSubmit,
-}: SearchFormProps) {
+function PinIcon() {
   return (
-    <form
-      className="grid gap-3 rounded-[28px] border border-ink/10 bg-ticket p-4 shadow-[0_18px_40px_rgba(28,25,21,0.08)] md:grid-cols-[1.4fr_1fr_auto] md:items-end"
-      onSubmit={(event) => {
-        event.preventDefault();
-        onSubmit();
-      }}
-    >
-      <label className="block" htmlFor="query">
-        <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.18em] text-mute">
-          Looking for
-        </span>
-        <input
-          id="query"
-          className="w-full rounded-2xl border border-ink/10 bg-white/70 px-3 py-3 text-base outline-none ring-sticker/40 focus:ring-2"
-          value={query}
-          placeholder="iphone, couch, bike…"
-          onChange={(event) => onQueryChange(event.target.value)}
-        />
-      </label>
-      <label className="block" htmlFor="location">
-        <span className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.18em] text-mute">
-          City
-        </span>
-        <input
-          id="location"
-          className="w-full rounded-2xl border border-ink/10 bg-white/70 px-3 py-3 text-base outline-none ring-sticker/40 focus:ring-2"
-          value={location}
-          placeholder="vancouver"
-          onChange={(event) => onLocationChange(event.target.value)}
-        />
-      </label>
-      <button
-        className="rounded-2xl bg-ink px-5 py-3 text-sm font-semibold tracking-wide text-ticket transition hover:bg-sticker disabled:opacity-60"
-        type="submit"
-        disabled={isLoading}
-      >
-        {isLoading ? "Finding deals…" : "Find best deals"}
-      </button>
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+      <path d="M19 10c0 4.7-7 10-7 10S5 14.7 5 10a7 7 0 1 1 14 0Z" stroke="currentColor" strokeWidth="1.7" />
+      <circle cx="12" cy="10" r="2.3" stroke="currentColor" strokeWidth="1.7" />
+    </svg>
+  );
+}
+
+function ArrowIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+      <path d="M5 12h13M13 6l6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function SearchForm({ query, location, isLoading, onQueryChange, onLocationChange, onSubmit }: SearchFormProps) {
+  const canSubmit = query.trim().length > 0 && location.trim().length > 0 && !isLoading;
+
+  return (
+    <form className="search-composer" onSubmit={(event) => { event.preventDefault(); if (canSubmit) onSubmit(); }}>
+      <label className="sr-only" htmlFor="query">What are you looking for?</label>
+      <textarea
+        id="query"
+        rows={1}
+        value={query}
+        placeholder="Describe what you want to find…"
+        onChange={(event) => onQueryChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            if (canSubmit) onSubmit();
+          }
+        }}
+      />
+      <div className="composer-controls">
+        <label className="location-control" htmlFor="location">
+          <PinIcon />
+          <span className="sr-only">Search location</span>
+          <input id="location" value={location} placeholder="City" onChange={(event) => onLocationChange(event.target.value)} />
+        </label>
+        <span className="composer-hint">Enter to search · Shift + Enter for a new line</span>
+        <button className="search-submit" type="submit" disabled={!canSubmit}>
+          <span>Search Marketplace</span>
+          <ArrowIcon />
+        </button>
+      </div>
     </form>
   );
 }

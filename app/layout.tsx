@@ -1,33 +1,16 @@
-import { Bricolage_Grotesque, Figtree } from "next/font/google";
+import { DM_Mono, Manrope, Syne } from "next/font/google";
 import type { Metadata } from "next";
 import "./globals.css";
 
-const display = Bricolage_Grotesque({
-  variable: "--font-bricolage",
-  subsets: ["latin"],
-});
-
-const body = Figtree({
-  variable: "--font-body",
-  subsets: ["latin"],
-});
+const display = Syne({ variable: "--font-display", subsets: ["latin"] });
+const body = Manrope({ variable: "--font-body", subsets: ["latin"] });
+const utility = DM_Mono({ variable: "--font-utility", subsets: ["latin"], weight: ["400", "500"] });
 
 export const metadata: Metadata = {
-  title: "Market Radar — local Marketplace scan",
-  description:
-    "Search Facebook Marketplace locally, then score deals and flag likely scams with Gemini.",
+  title: "Scout — AI Marketplace search",
+  description: "A local AI buying agent that finds and compares the strongest Marketplace deals.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  return (
-    <html lang="en">
-      <body className={`${display.variable} ${body.variable} antialiased`}>
-        {children}
-      </body>
-    </html>
-  );
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <html lang="en"><body className={`${display.variable} ${body.variable} ${utility.variable}`}>{children}</body></html>;
 }

@@ -1,75 +1,49 @@
 import type { AnalyzedListing } from "@/lib/scraper/types";
 
-interface ListingCardProps {
-  listing: AnalyzedListing;
-}
+interface ListingCardProps { listing: AnalyzedListing; }
 
 function formatPrice(price: number): string {
   if (price <= 0) return "Free / sold";
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 0,
-  }).format(price);
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(price);
+}
+
+function ExternalIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
+      <path d="M7 5h8v8M15 5 6 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
 }
 
 export function ListingCard({ listing }: ListingCardProps) {
   return (
-    <article className="relative overflow-hidden rounded-[26px] border border-ink/10 bg-ticket shadow-[0_12px_30px_rgba(28,25,21,0.08)]">
-      <div className="absolute left-3 top-3 z-10 rounded-full bg-stamp px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-white">
-        Pick {listing.rank}
-      </div>
-      <div className="absolute right-3 top-3 z-10 rotate-6 rounded-full border-2 border-dashed border-stamp/70 bg-white/90 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-stamp">
-        Deal {listing.dealScore}/10
-      </div>
-      {listing.imageUrl ? (
-        // Facebook CDN URLs are session-bound and often blocked by next/image.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={listing.imageUrl}
-          alt=""
-          className="h-44 w-full object-cover"
-        />
-      ) : (
-        <div className="flex h-44 items-end bg-stall px-4 py-3 text-sm text-mute">
-          No photo
-        </div>
-      )}
-      <div className="space-y-3 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="font-display text-lg leading-tight">
-            {listing.title}
-          </h2>
-          <p className="shrink-0 text-lg font-semibold text-sticker">
-            {formatPrice(listing.price)}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2 text-[11px] uppercase tracking-wider text-mute">
-          <span>{listing.category}</span>
-          <span>{listing.condition}</span>
-          {listing.isScamLikely ? (
-            <span className="rounded-full bg-warn px-2 py-0.5 font-semibold text-white">
-              Scam likely
-            </span>
-          ) : (
-            <span className="rounded-full bg-stamp/15 px-2 py-0.5 font-semibold text-stamp">
-              Risk low
-            </span>
-          )}
-        </div>
-        {listing.keyAttributes.length > 0 && (
-          <p className="text-sm text-mute">{listing.keyAttributes.join(" · ")}</p>
+    <article className="listing-card">
+      <div className="listing-image">
+        {listing.imageUrl ? (
+          // Facebook CDN URLs are session-bound and often blocked by next/image.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={listing.imageUrl} alt={listing.title} />
+        ) : (
+          <div className="image-fallback"><span>Photo unavailable</span></div>
         )}
-        <p className="text-sm leading-relaxed">{listing.whyItWins}</p>
-        <p className="text-sm leading-relaxed text-mute">{listing.summary}</p>
-        <a
-          className="inline-block text-sm font-semibold text-stamp underline-offset-4 hover:underline"
-          href={listing.url}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Open on Marketplace
-        </a>
+        <span className="rank-badge">#{listing.rank} pick</span>
+        <span className="score-badge"><strong>{listing.dealScore}</strong>/10 value</span>
+      </div>
+      <div className="listing-body">
+        <div className="listing-heading">
+          <h3>{listing.title}</h3>
+          <p>{formatPrice(listing.price)}</p>
+        </div>
+        <div className="listing-tags">
+          <span>{listing.condition}</span>
+          <span>{listing.category}</span>
+          <span className={listing.isScamLikely ? "risk risk--high" : "risk"}>
+            <i /> {listing.isScamLikely ? "Review risk" : "Low risk"}
+          </span>
+        </div>
+        {listing.keyAttributes.length > 0 && <p className="attributes">{listing.keyAttributes.slice(0, 3).join(" · ")}</p>}
+        <p className="listing-reason">{listing.whyItWins}</p>
+        <a href={listing.url} target="_blank" rel="noreferrer">View original listing <ExternalIcon /></a>
       </div>
     </article>
   );

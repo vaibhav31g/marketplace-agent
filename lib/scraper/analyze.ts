@@ -1,4 +1,7 @@
-import { google } from "@ai-sdk/google";
+import {
+  google,
+  type GoogleGenerativeAIProviderOptions,
+} from "@ai-sdk/google";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import type {
@@ -35,6 +38,13 @@ const winnerSchema = z.object({
     .min(1)
     .max(3),
 });
+
+const googleOptions = {
+  thinkingConfig: {
+    thinkingLevel: "minimal",
+    includeThoughts: false,
+  },
+} satisfies GoogleGenerativeAIProviderOptions;
 
 function parsePrice(priceText: string): number {
   const cleaned = priceText.replace(/[^0-9.]/g, "");
@@ -74,8 +84,10 @@ export async function pickWinners(
   }));
 
   const { output } = await generateText({
-    model: google("gemini-2.5-flash"),
+    model: google("gemini-3.5-flash-lite"),
     output: Output.object({ schema: winnerSchema }),
+    maxOutputTokens: 1_200,
+    providerOptions: { google: googleOptions },
     prompt: `You are picking the best Facebook Marketplace deals for a shopper.
 
 Query: ${request.query}

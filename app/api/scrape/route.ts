@@ -1,4 +1,8 @@
-import { scrapeAndAnalyze, ScrapeError } from "@/lib/scraper";
+import {
+  scrapeAndAnalyze,
+  ScrapeError,
+  type ScrapeTiming,
+} from "@/lib/scraper";
 
 export const maxDuration = 180;
 export const runtime = "nodejs";
@@ -45,12 +49,26 @@ export async function POST(req: Request) {
   }
 
   try {
+    let timing: ScrapeTiming | undefined;
     const result = await scrapeAndAnalyze({
       query: query.trim(),
       location: location.trim(),
+    }, (value) => {
+      timing = value;
     });
 
-    return Response.json(result);
+    const headers = timing
+      ? {
+          "Server-Timing": [
+            `browser;dur=${timing.browserMs}`,
+            `extract;dur=${timing.extractionMs}`,
+            `gemini;dur=${timing.analysisMs}`,
+            `total;dur=${timing.totalMs}`,
+          ].join(", "),
+        }
+      : undefined;
+
+    return Response.json(result, { headers });
   } catch (err) {
     if (err instanceof ScrapeError) {
       const status =

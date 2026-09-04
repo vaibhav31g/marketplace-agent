@@ -5,77 +5,65 @@ import { DefaultChatTransport } from "ai";
 import { useMemo, useState } from "react";
 import type { AnalyzedListing } from "@/lib/scraper/types";
 
-interface ListingChatProps {
-  listings: AnalyzedListing[];
+interface ListingChatProps { listings: AnalyzedListing[]; }
+
+function renderText(text: string) {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((chunk, index) =>
+    chunk.startsWith("**") && chunk.endsWith("**")
+      ? <strong key={index}>{chunk.slice(2, -2)}</strong>
+      : <span key={index}>{chunk}</span>
+  );
+}
+
+function SendIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+      <path d="m5 12 14-7-4.5 14-3-5.5L5 12Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+      <path d="m11.5 13.5 3.5-3.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    </svg>
+  );
 }
 
 export function ListingChat({ listings }: ListingChatProps) {
   const [input, setInput] = useState("");
-  const transport = useMemo(
-    () => new DefaultChatTransport({ api: "/api/chat" }),
-    []
-  );
-
+  const transport = useMemo(() => new DefaultChatTransport({ api: "/api/chat" }), []);
   const { messages, sendMessage, status, error } = useChat({ transport });
   const isLoading = status === "submitted" || status === "streaming";
 
+  function ask(text: string) {
+    if (!text.trim() || isLoading) return;
+    sendMessage({ text: text.trim() }, { body: { listings } });
+    setInput("");
+  }
+
   return (
-    <section className="flex h-full min-h-[28rem] flex-col rounded-[28px] border border-ink/10 bg-ticket p-4 shadow-[0_18px_40px_rgba(28,25,21,0.08)]">
-      <h2 className="font-display text-xl">Why these win</h2>
-      <p className="mt-1 text-sm text-mute">
-        {listings.length
-          ? "Ask a follow-up about the shortlist."
-          : "Find deals first, then chat about the winners."}
-      </p>
-      <div className="mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
-        {error && (
-          <p className="rounded-2xl bg-warn/10 px-3 py-2 text-sm text-warn">
-            {error.message}
-          </p>
-        )}
+    <section className="listing-chat" aria-label="Chat about these listings">
+      {messages.length === 0 && (
+        <div className="followup-prompts">
+          <p>Ask about the shortlist</p>
+          <div>
+            <button type="button" onClick={() => ask("Which one is the best overall value?")}>Best overall value?</button>
+            <button type="button" onClick={() => ask("What should I ask the seller before buying?")}>Questions for the seller?</button>
+            <button type="button" onClick={() => ask("Compare the top two picks for me.")}>Compare the top two</button>
+          </div>
+        </div>
+      )}
+      <div className="chat-messages">
         {messages.map((message) => (
-          <div
-            key={message.id}
-            className={
-              message.role === "user"
-                ? "ml-8 rounded-2xl bg-ink px-3 py-2 text-sm text-ticket"
-                : "mr-8 rounded-2xl bg-white/70 px-3 py-2 text-sm"
-            }
-          >
-            {message.parts.map((part, index) =>
-              part.type === "text" ? (
-                <span key={`${message.id}-${index}`}>{part.text}</span>
-              ) : null
-            )}
+          <div key={message.id} className={`chat-message chat-message--${message.role}`}>
+            <span>{message.role === "user" ? "You" : "Scout"}</span>
+            <p>{message.parts.map((part, index) => part.type === "text" ? <span key={`${message.id}-${index}`}>{renderText(part.text)}</span> : null)}</p>
           </div>
         ))}
-        {isLoading && <p className="text-sm text-mute">Thinking…</p>}
+        {isLoading && <p className="thinking"><span /><span /><span /> Scout is thinking</p>}
+        {error && <p className="chat-error">{error.message}</p>}
       </div>
-      <form
-        className="mt-4 flex gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const text = input.trim();
-          if (!text || isLoading) return;
-          sendMessage({ text }, { body: { listings } });
-          setInput("");
-        }}
-      >
-        <input
-          className="min-w-0 flex-1 rounded-2xl border border-ink/10 bg-white/70 px-3 py-2 text-sm outline-none ring-sticker/40 focus:ring-2"
-          value={input}
-          placeholder="Why is pick 1 better than pick 2?"
-          onChange={(event) => setInput(event.target.value)}
-          disabled={isLoading}
-        />
-        <button
-          className="rounded-2xl bg-stamp px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-          type="submit"
-          disabled={isLoading}
-        >
-          Send
-        </button>
+      <form className="followup-composer" onSubmit={(event) => { event.preventDefault(); ask(input); }}>
+        <label className="sr-only" htmlFor="followup">Ask about these listings</label>
+        <input id="followup" value={input} placeholder="Ask a follow-up about these picks…" onChange={(event) => setInput(event.target.value)} disabled={isLoading} />
+        <button type="submit" disabled={!input.trim() || isLoading} aria-label="Send message"><SendIcon /></button>
       </form>
+      <p className="chat-disclaimer">AI can miss details. Confirm condition and payment terms with the seller.</p>
     </section>
   );
 }

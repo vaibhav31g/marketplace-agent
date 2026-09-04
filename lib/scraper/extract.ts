@@ -2,15 +2,33 @@ import type { Page } from "playwright";
 import { PAGE_LISTING_CAP } from "./facebook";
 import { ScrapeError, type ExtractedListing } from "./types";
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const LISTING_SELECTOR = 'a[href*="/marketplace/item/"]';
+const LISTING_GROWTH_TIMEOUT_MS = 350;
 
 async function listingCount(page: Page): Promise<number> {
-  return page.locator('a[href*="/marketplace/item/"]').count();
+  return page.locator(LISTING_SELECTOR).count();
+}
+
+async function waitForMoreListings(
+  page: Page,
+  previousCount: number
+): Promise<boolean> {
+  try {
+    await page.waitForFunction(
+      ({ selector, count }) =>
+        document.querySelectorAll(selector).length > count,
+      { selector: LISTING_SELECTOR, count: previousCount },
+      { timeout: LISTING_GROWTH_TIMEOUT_MS }
+    );
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 async function loadVisiblePage(page: Page): Promise<void> {
   try {
-    await page.waitForSelector('a[href*="/marketplace/item/"]', {
+    await page.waitForSelector(LISTING_SELECTOR, {
       timeout: 12_000,
     });
   } catch {
@@ -20,14 +38,12 @@ async function loadVisiblePage(page: Page): Promise<void> {
     );
   }
 
-  let previous = 0;
   for (let pass = 0; pass < 6; pass += 1) {
     const count = await listingCount(page);
     if (count >= PAGE_LISTING_CAP) break;
-    if (pass > 0 && count <= previous) break;
-    previous = count;
+
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await sleep(350);
+    if (!(await waitForMoreListings(page, count))) break;
   }
 }
 
